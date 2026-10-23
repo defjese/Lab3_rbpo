@@ -1,7 +1,6 @@
 {
   "info": {
     "name": "Спортивный турнир (Задание 3)",
-    "description": "Запускать папки сверху вниз (Run collection). Данные создаются в первых папках и удаляются в последней.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -48,7 +47,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"capA_{{$timestamp}}\",\n  \"password\": \"StrongPass12345\",\n  \"displayName\": \"Капитан А\"\n}",
+              "raw": "{\n  \"username\": \"capA_{{$timestamp}}\",\n  \"displayName\": \"Капитан А\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -91,7 +90,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"capB_{{$timestamp}}\",\n  \"password\": \"StrongPass12345\",\n  \"displayName\": \"Капитан Б\"\n}",
+              "raw": "{\n  \"username\": \"capB_{{$timestamp}}\",\n  \"displayName\": \"Капитан Б\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -134,7 +133,50 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"capC_{{$timestamp}}\",\n  \"password\": \"StrongPass12345\",\n  \"displayName\": \"Капитан В\"\n}",
+              "raw": "{\n  \"username\": \"capC_{{$timestamp}}\",\n  \"displayName\": \"Капитан В\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Создать пользователя D (игрок)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"userD\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"playerD_{{$timestamp}}\",\n  \"displayName\": \"Игрок Г\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -477,6 +519,97 @@
               }
             }
           }
+        },
+        {
+          "name": "Изменить состав команды A (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"В составе капитан и игрок\", () => {",
+                  "    const ids = pm.response.json().memberIds;",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"userA\")));",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"userD\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamA}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberIds\": [{{userD}}]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Состав команды с несуществующим пользователем (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/teams/{{teamA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamA}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"memberIds\": [999999999]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -517,7 +650,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Cup_{{$timestamp}}\",\n  \"teamLimit\": 2,\n  \"status\": \"PLANNED\"\n}",
+              "raw": "{\n  \"name\": \"Cup_{{$timestamp}}\",\n  \"teamLimit\": 2\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -627,14 +760,14 @@
           }
         },
         {
-          "name": "Турнир с лимитом 1 (ожидаем 409 от ограничения БД)",
+          "name": "Турнир с лимитом 1 (ожидаем 400: лимит меньше 2)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));"
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));"
                 ]
               }
             }
@@ -659,7 +792,50 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Bad_{{$timestamp}}\",\n  \"teamLimit\": 1,\n  \"status\": \"PLANNED\"\n}",
+              "raw": "{\n  \"name\": \"Bad_{{$timestamp}}\",\n  \"teamLimit\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Изменить лимит турнира на 1 (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tournaments/{{tournamentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tournaments",
+                "{{tournamentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"teamLimit\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -901,11 +1077,96 @@
               ]
             }
           }
+        },
+        {
+          "name": "Одобрить заявку через PATCH запрещено (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/team-applications/{{appC}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "team-applications",
+                "{{appC}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"APPROVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Создать матч в турнире, который ещё не идёт (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tournamentId\": {{tournamentId}},\n  \"team1Id\": {{teamA}},\n  \"team2Id\": {{teamB}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
     {
-      "name": "5. Бизнес-операции (сценарий по порядку)",
+      "name": "5. Бизнес-операции: одобрение заявок и старт турнира",
       "item": [
         {
           "name": "1.1 Одобрить заявку A",
@@ -1162,7 +1423,189 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "6. Матчи (CRUD, турнир уже идёт)",
+      "item": [
+        {
+          "name": "Создать матч (CRUD)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"crudMatchId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tournamentId\": {{tournamentId}},\n  \"team1Id\": {{teamA}},\n  \"team2Id\": {{teamB}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         },
+        {
+          "name": "Список матчей",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Получить матч по id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{crudMatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{crudMatchId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Изменить матч (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{crudMatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{crudMatchId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"team1Score\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Удалить матч (CRUD)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/matches/{{crudMatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "matches",
+                "{{crudMatchId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Бизнес-операции: матчи и завершение турнира",
+      "item": [
         {
           "name": "3.2 Назначить матч с командой без одобренной заявки (409)",
           "event": [
@@ -1573,154 +2016,6 @@
               }
             }
           }
-        }
-      ]
-    },
-    {
-      "name": "6. Матчи (CRUD)",
-      "item": [
-        {
-          "name": "Создать матч (CRUD)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"crudMatchId\", pm.response.json().id);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/matches",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "matches"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"tournamentId\": {{tournamentId}},\n  \"team1Id\": {{teamA}},\n  \"team2Id\": {{teamB}}\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Список матчей",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/matches",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "matches"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Получить матч по id",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/matches/{{crudMatchId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "matches",
-                "{{crudMatchId}}"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Изменить матч (PATCH)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/matches/{{crudMatchId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "matches",
-                "{{crudMatchId}}"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"team1Score\": 5\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
         },
         {
           "name": "Изменить завершённый матч (409)",
@@ -1764,40 +2059,11 @@
               }
             }
           }
-        },
-        {
-          "name": "Удалить матч (CRUD)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Статус 204\", () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/matches/{{crudMatchId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "matches",
-                "{{crudMatchId}}"
-              ]
-            }
-          }
         }
       ]
     },
     {
-      "name": "7. Удаление (CRUD), порядок важен",
+      "name": "8. Удаление (CRUD), порядок важен",
       "item": [
         {
           "name": "Удалить матч из сценария",
@@ -2114,6 +2380,35 @@
                 "api",
                 "users",
                 "{{userC}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Удалить пользователя D",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{userD}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{userD}}"
               ]
             }
           }

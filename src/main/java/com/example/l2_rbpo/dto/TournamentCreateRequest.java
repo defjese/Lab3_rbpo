@@ -1,9 +1,8 @@
 package com.example.l2_rbpo.dto;
 
-import com.example.l2_rbpo.entity.TournamentStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
 public record TournamentCreateRequest(
@@ -13,11 +12,8 @@ public record TournamentCreateRequest(
         String name,
 
         @NotNull(message = "Лимит команд обязателен")
-        @Positive(message = "Лимит команд должен быть больше нуля")
-        Integer teamLimit,
-
-        @NotNull(message = "Статус турнира обязателен")
-        TournamentStatus status
+        @Min(value = 2, message = "Лимит команд должен быть не меньше 2")
+        Integer teamLimit
 
 ) {
 }

@@ -97,47 +97,37 @@ public class TeamApplicationService {
     ) {
         TeamApplication application = getApplication(id);
 
-        if (request.status() != null) {
-            if (request.status() == ApplicationStatus.APPROVED
-                    && application.getStatus()
-                    != ApplicationStatus.APPROVED) {
-
-                Tournament tournament = application.getTournament();
-
-                long approvedCount =
-                        applicationRepository
-                                .countByTournamentIdAndStatus(
-                                        tournament.getId(),
-                                        ApplicationStatus.APPROVED
-                                );
-
-                if (approvedCount >= tournament.getTeamLimit()) {
-                    throw new ResponseStatusException(
-                            HttpStatus.CONFLICT,
-                            "Tournament team limit has been reached"
-                    );
-                }
-
-                if (tournament.getStatus()
-                        != TournamentStatus.PLANNED) {
-                    throw new ResponseStatusException(
-                            HttpStatus.CONFLICT,
-                            "Cannot approve applications for this tournament"
-                    );
-                }
-            }
-
-            application.setStatus(request.status());
+        if (request.status() != ApplicationStatus.REJECTED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "PATCH can only reject an application; "
+                            + "use /approve to approve it"
+            );
         }
 
+        if (application.getTournament().getStatus()
+                != TournamentStatus.PLANNED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Applications can only be changed "
+                            + "while the tournament is planned"
+            );
+        }
+
+        if (application.getStatus() == ApplicationStatus.REJECTED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Application is already rejected"
+            );
+        }
+
+        application.setStatus(ApplicationStatus.REJECTED);
         return toResponse(applicationRepository.save(application));
     }
 
-    // Бизнес-операция 1: одобрить заявку (заявка + турнир)
     public TeamApplicationResponse approve(Long id) {
         TeamApplication application = getApplication(id);
 
-        // блокируем турнир, чтобы два одобрения не превысили лимит
         Tournament tournament = tournamentRepository
                 .findByIdForUpdate(application.getTournament().getId())
                 .orElseThrow(() -> new ResponseStatusException(

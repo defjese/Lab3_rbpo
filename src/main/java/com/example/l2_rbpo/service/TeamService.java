@@ -3,9 +3,7 @@ package com.example.l2_rbpo.service;
 import com.example.l2_rbpo.dto.TeamCreateRequest;
 import com.example.l2_rbpo.dto.TeamPatchRequest;
 import com.example.l2_rbpo.dto.TeamResponse;
-import com.example.l2_rbpo.entity.Match;
 import com.example.l2_rbpo.entity.Team;
-import com.example.l2_rbpo.entity.TeamApplication;
 import com.example.l2_rbpo.entity.User;
 import com.example.l2_rbpo.repository.MatchRepository;
 import com.example.l2_rbpo.repository.TeamApplicationRepository;
@@ -16,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -58,6 +57,10 @@ public class TeamService {
         Team team = new Team();
         team.setName(request.name());
         team.setCaptain(captain);
+        fillMembers(
+                team,
+                request.memberIds() == null ? List.of() : request.memberIds()
+        );
 
         return toResponse(teamRepository.save(team));
     }
@@ -74,16 +77,22 @@ public class TeamService {
             team.setCaptain(captain);
         }
 
+        List<Long> memberIds = request.memberIds();
+        if (memberIds == null) {
+            memberIds = team.getMembers()
+                    .stream()
+                    .map(User::getId)
+                    .toList();
+        }
+        fillMembers(team, memberIds);
         return toResponse(teamRepository.save(team));
     }
 
     public void delete(Long id) {
         Team team = getTeam(id);
 
-        boolean hasApplications = applicationRepository.findAll()
-                .stream()
-                .anyMatch(application ->
-                        application.getTeam().getId().equals(id));
+        boolean hasApplications = !applicationRepository
+                .findByTeamId(id).isEmpty();
 
         boolean hasMatches = matchRepository
                 .findByTeam1IdOrTeam2Id(id, id)
@@ -107,11 +116,27 @@ public class TeamService {
                 ));
     }
 
+    private void fillMembers(Team team, List<Long> memberIds) {
+        List<User> members = new ArrayList<>();
+        members.add(team.getCaptain());
+
+        for (Long memberId : memberIds) {
+            User user = getUser(memberId);
+            boolean alreadyAdded = members.stream()
+                    .anyMatch(member -> member.getId().equals(user.getId()));
+            if (!alreadyAdded) {
+                members.add(user);
+            }
+        }
+
+        team.getMembers().clear();
+        team.getMembers().addAll(members);
+    }
     private User getUser(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
-                        "Captain not found"
+                        "User not found"
                 ));
     }
 
@@ -120,7 +145,11 @@ public class TeamService {
                 team.getId(),
                 team.getName(),
                 team.getCaptain().getId(),
-                team.getCaptain().getUsername()
+                team.getCaptain().getUsername(),
+                team.getMembers()
+                        .stream()
+                        .map(User::getId)
+                        .toList()
         );
     }
 }

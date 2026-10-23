@@ -4,21 +4,17 @@ import com.example.l2_rbpo.entity.Team;
 import com.example.l2_rbpo.entity.TeamApplication;
 import com.example.l2_rbpo.entity.Tournament;
 import com.example.l2_rbpo.entity.User;
-import com.example.l2_rbpo.entity.UserRole;
 import com.example.l2_rbpo.repository.TeamApplicationRepository;
 import com.example.l2_rbpo.repository.TeamRepository;
 import com.example.l2_rbpo.repository.TournamentRepository;
 import com.example.l2_rbpo.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// Тестовые данные: заполняются один раз, если таблица users пустая
 @Component
 public class DataInitializer implements CommandLineRunner {
 
@@ -26,7 +22,6 @@ public class DataInitializer implements CommandLineRunner {
     private final TeamRepository teamRepository;
     private final TournamentRepository tournamentRepository;
     private final TeamApplicationRepository applicationRepository;
-    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public DataInitializer(
             UserRepository userRepository,
@@ -47,12 +42,11 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
-        createUser("admin", "Администратор", UserRole.ADMIN);
-        User ivan = createUser("ivan", "Иван Петров", UserRole.USER);
-        User petr = createUser("petr", "Пётр Сидоров", UserRole.USER);
-        User anna = createUser("anna", "Анна Ким", UserRole.USER);
-        User olga = createUser("olga", "Ольга Смирнова", UserRole.USER);
-        User sergey = createUser("sergey", "Сергей Волков", UserRole.USER);
+        User ivan = createUser("ivan", "Иван Петров");
+        User petr = createUser("petr", "Пётр Сидоров");
+        User anna = createUser("anna", "Анна Ким");
+        User olga = createUser("olga", "Ольга Смирнова");
+        User sergey = createUser("sergey", "Сергей Волков");
 
         Team eagles = createTeam("Орлы", ivan, ivan, sergey);
         Team wolves = createTeam("Волки", petr, petr);
@@ -66,12 +60,10 @@ public class DataInitializer implements CommandLineRunner {
         createApplication(wolves, autumnCup);
     }
 
-    private User createUser(String username, String displayName, UserRole role) {
+    private User createUser(String username, String displayName) {
         User user = new User();
         user.setUsername(username);
-        user.setPasswordHash(passwordEncoder.encode("password123"));
         user.setDisplayName(displayName);
-        user.setRole(role);
         return userRepository.save(user);
     }
 

@@ -9,5 +9,4 @@ public interface TeamRepository extends JpaRepository<Team, Long> {
 
     List<Team> findByCaptainId(Long captainId);
 
-    boolean existsByName(String name);
 }

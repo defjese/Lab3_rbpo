@@ -3,16 +3,12 @@ package com.example.l2_rbpo.service;
 import com.example.l2_rbpo.dto.UserCreateRequest;
 import com.example.l2_rbpo.dto.UserPatchRequest;
 import com.example.l2_rbpo.dto.UserResponse;
-import com.example.l2_rbpo.entity.Team;
 import com.example.l2_rbpo.entity.User;
-import com.example.l2_rbpo.entity.UserRole;
 import com.example.l2_rbpo.repository.TeamRepository;
 import com.example.l2_rbpo.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -23,8 +19,6 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final TeamRepository teamRepository;
-    private final PasswordEncoder passwordEncoder =
-            new BCryptPasswordEncoder();
 
     public UserService(
             UserRepository userRepository,
@@ -57,11 +51,8 @@ public class UserService {
 
         User user = new User();
         user.setUsername(request.username());
-        user.setPasswordHash(
-                passwordEncoder.encode(request.password())
-        );
+
         user.setDisplayName(request.displayName());
-        user.setRole(UserRole.USER);
 
         return toResponse(userRepository.save(user));
     }
@@ -80,12 +71,6 @@ public class UserService {
             }
 
             user.setUsername(request.username());
-        }
-
-        if (request.password() != null) {
-            user.setPasswordHash(
-                    passwordEncoder.encode(request.password())
-            );
         }
 
         if (request.displayName() != null) {
@@ -132,7 +117,6 @@ public class UserService {
                 user.getId(),
                 user.getUsername(),
                 user.getDisplayName(),
-                user.getRole(),
                 user.getCreatedAt()
         );
     }

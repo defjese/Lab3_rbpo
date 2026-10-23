@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
+
 public record TeamCreateRequest(
 
         @NotBlank(message = "Название команды обязательно")
@@ -13,7 +15,10 @@ public record TeamCreateRequest(
 
         @NotNull(message = "Необходимо указать капитана")
         @Positive(message = "ID капитана должен быть положительным")
-        Long captainId
+        Long captainId,
+
+        List<@NotNull(message = "ID участника обязателен")
+        @Positive(message = "ID участника должен быть положительным") Long> memberIds
 
 ) {
 }

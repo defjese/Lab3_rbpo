@@ -4,13 +4,7 @@ import com.example.l2_rbpo.dto.MatchCreateRequest;
 import com.example.l2_rbpo.dto.MatchPatchRequest;
 import com.example.l2_rbpo.dto.MatchResponse;
 import com.example.l2_rbpo.dto.MatchResultRequest;
-import com.example.l2_rbpo.entity.ApplicationStatus;
-import com.example.l2_rbpo.entity.Match;
-import com.example.l2_rbpo.entity.MatchStatus;
-import com.example.l2_rbpo.entity.Team;
-import com.example.l2_rbpo.entity.TeamApplication;
-import com.example.l2_rbpo.entity.Tournament;
-import com.example.l2_rbpo.entity.TournamentStatus;
+import com.example.l2_rbpo.entity.*;
 import com.example.l2_rbpo.repository.MatchRepository;
 import com.example.l2_rbpo.repository.TeamApplicationRepository;
 import com.example.l2_rbpo.repository.TeamRepository;
@@ -57,64 +51,17 @@ public class MatchService {
     }
 
     public MatchResponse create(MatchCreateRequest request) {
-        Tournament tournament =
-                tournamentRepository.findById(request.tournamentId())
-                        .orElseThrow(() -> new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Tournament not found"
-                        ));
-
-        Team team1 = teamRepository.findById(request.team1Id())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "First team not found"
-                ));
-
-        Team team2 = teamRepository.findById(request.team2Id())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Second team not found"
-                ));
-
-        if (team1.getId().equals(team2.getId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "A team cannot play against itself"
-            );
-        }
-
-        requireApprovedApplication(team1, tournament);
-        requireApprovedApplication(team2, tournament);
-
-        Match match = new Match();
-        match.setTournament(tournament);
-        match.setTeam1(team1);
-        match.setTeam2(team2);
-        match.setTeam1Score(0);
-        match.setTeam2Score(0);
-        match.setStatus(MatchStatus.SCHEDULED);
-
-        return toResponse(matchRepository.save(match));
+        return schedule(request);
     }
 
     public MatchResponse update(Long id, MatchPatchRequest request) {
         Match match = getMatch(id);
 
         if (match.getStatus() == MatchStatus.FINISHED) {
-            boolean changesScore =
-                    request.team1Score() != null
-                            || request.team2Score() != null;
-
-            boolean changesStatus =
-                    request.status() != null
-                            && request.status() != MatchStatus.FINISHED;
-
-            if (changesScore || changesStatus) {
-                throw new ResponseStatusException(
-                        HttpStatus.CONFLICT,
-                        "A finished match cannot be changed"
-                );
-            }
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A finished match cannot be changed"
+            );
         }
 
         if (request.team1Score() != null) {
@@ -125,14 +72,9 @@ public class MatchService {
             match.setTeam2Score(request.team2Score());
         }
 
-        if (request.status() != null) {
-            match.setStatus(request.status());
-        }
-
         return toResponse(matchRepository.save(match));
     }
 
-    // Бизнес-операция 3: назначить матч (турнир + 2 команды + заявки)
     public MatchResponse schedule(MatchCreateRequest request) {
         Tournament tournament = tournamentRepository
                 .findByIdForUpdate(request.tournamentId())
@@ -193,7 +135,6 @@ public class MatchService {
         return toResponse(matchRepository.save(match));
     }
 
-    // Бизнес-операция 4: завершить матч со счётом (матч + турнир)
     public MatchResponse finish(Long id, MatchResultRequest request) {
         Match match = getMatch(id);
 

@@ -1,7 +1,10 @@
 package com.example.l2_rbpo.dto;
 
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+
+import java.util.List;
 
 public record TeamPatchRequest(
 
@@ -9,7 +12,10 @@ public record TeamPatchRequest(
         String name,
 
         @Positive(message = "ID капитана должен быть положительным")
-        Long captainId
+        Long captainId,
+
+        List<@NotNull(message = "ID участника обязателен")
+        @Positive(message = "ID участника должен быть положительным") Long> memberIds
 
 ) {
 }

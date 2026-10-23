@@ -59,7 +59,6 @@ public class TournamentService {
         Tournament tournament = new Tournament();
         tournament.setName(request.name());
         tournament.setTeamLimit(request.teamLimit());
-        tournament.setStatus(request.status());
 
         return toResponse(tournamentRepository.save(tournament));
     }
@@ -92,14 +91,9 @@ public class TournamentService {
             tournament.setTeamLimit(request.teamLimit());
         }
 
-        if (request.status() != null) {
-            tournament.setStatus(request.status());
-        }
-
         return toResponse(tournamentRepository.save(tournament));
     }
 
-    // Бизнес-операция 2: запустить турнир (турнир + заявки)
     public TournamentResponse start(Long id) {
         Tournament tournament = getTournamentForUpdate(id);
 
@@ -121,7 +115,6 @@ public class TournamentService {
             );
         }
 
-        // все неодобренные заявки автоматически отклоняются
         List<TeamApplication> pending = applicationRepository
                 .findByTournamentIdAndStatus(id, ApplicationStatus.PENDING);
         pending.forEach(application ->
@@ -132,7 +125,6 @@ public class TournamentService {
         return toResponse(tournamentRepository.save(tournament));
     }
 
-    // Бизнес-операция 5: завершить турнир (турнир + матчи + команды)
     public List<StandingResponse> finish(Long id) {
         Tournament tournament = getTournamentForUpdate(id);
 
@@ -172,10 +164,8 @@ public class TournamentService {
     public void delete(Long id) {
         Tournament tournament = getTournament(id);
 
-        boolean hasApplications = applicationRepository.findAll()
-                .stream()
-                .anyMatch(application ->
-                        application.getTournament().getId().equals(id));
+        boolean hasApplications = !applicationRepository
+                .findByTournamentId(id).isEmpty();
 
         boolean hasMatches = !matchRepository
                 .findByTournamentId(id).isEmpty();
@@ -198,12 +188,11 @@ public class TournamentService {
                 ));
     }
 
-    // Турнирная таблица: победа = 3 очка, ничья = 1, поражение = 0
     private List<StandingResponse> buildStandings(
             Long tournamentId,
             List<Match> matches
     ) {
-        // для каждой команды: [сыграно, победы, ничьи, поражения]
+
         Map<Long, int[]> stats = new LinkedHashMap<>();
         Map<Long, String> names = new HashMap<>();
 
